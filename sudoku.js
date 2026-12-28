@@ -92,7 +92,7 @@ function isValidNotesBoard(board) {
 function updateTimerDisplay() {
     const min = Math.floor(timer/60);
     const sec = timer%60;
-    document.getElementById('timer').textContent = `Tid: ${min}:${sec.toString().padStart(2,'0')}`;
+    document.getElementById('timer').textContent = `${min}:${sec.toString().padStart(2,'0')}`;
     updateScoreDisplay();
 }
 
@@ -104,7 +104,8 @@ function calculateScore() {
 function updateScoreDisplay() {
     const scoreElement = document.getElementById('score');
     if (!scoreElement) return;
-    scoreElement.textContent = `Poäng: ${calculateScore()} | Fel: ${mistakeCount}`;
+    scoreElement.textContent = calculateScore().toLocaleString('sv-SE');
+    document.getElementById('mistakes').textContent = mistakeCount;
 }
 
 function registerMistake(row, col, value) {
@@ -409,13 +410,28 @@ function generateBoard(diff) {
 
 function renderBoard() {
     const boardDiv = document.getElementById('sudoku-board');
+    const hadFocus = boardDiv.contains(document.activeElement);
     boardDiv.innerHTML = '';
+    const firstEmpty = initialBoard.flat().findIndex(value => value === 0);
     for (let r = 0; r < 9; r++) {
         for (let c = 0; c < 9; c++) {
-            const cell = document.createElement('div');
+            const cell = document.createElement('button');
+            cell.type = 'button';
             cell.className = 'sudoku-cell';
             cell.dataset.row = r;
             cell.dataset.col = c;
+            const isSelected = selectedCell && selectedCell[0] === r && selectedCell[1] === c;
+            cell.tabIndex = isSelected || (!selectedCell && r * 9 + c === firstEmpty) ? 0 : -1;
+            const valueText = currentBoard[r][c] || 'tom';
+            const noteText = notesBoard[r][c].length ? `, noteringar ${notesBoard[r][c].join(', ')}` : '';
+            cell.setAttribute('aria-label', `Rad ${r + 1}, kolumn ${c + 1}, ${valueText}${initialBoard[r][c] ? ', given siffra' : noteText}${checkResult?.[r]?.[c] === 'wrong' ? ', felaktig' : ''}`);
+            cell.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            if (initialBoard[r][c]) cell.setAttribute('aria-disabled', 'true');
+            if (selectedCell) {
+                const [sr, sc] = selectedCell;
+                if (r === sr || c === sc || (Math.floor(r / 3) === Math.floor(sr / 3) && Math.floor(c / 3) === Math.floor(sc / 3))) cell.classList.add('related');
+                if (currentBoard[sr][sc] && currentBoard[r][c] === currentBoard[sr][sc]) cell.classList.add('same-value');
+            }
             
             // Add thick borders
             if (r % 3 === 0) cell.classList.add('thick-top');
@@ -450,6 +466,9 @@ function renderBoard() {
             }
 
             cell.onclick = () => selectCell(r, c);
+            cell.onfocus = () => {
+                if (!initialBoard[r][c] && !isSelected) selectCell(r, c);
+            };
 
             if (selectedCell && selectedCell[0] === r && selectedCell[1] === c) {
                 cell.classList.add('selected');
@@ -458,11 +477,15 @@ function renderBoard() {
             boardDiv.appendChild(cell);
         }
     }
+    const filled = currentBoard.flat().filter(Boolean).length;
+    document.getElementById('game-progress').textContent = `${filled} av 81 rutor fyllda`;
+    if (hadFocus) boardDiv.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
 }
 
 function renderNumberCompletion() {
     const completionDiv = document.getElementById('number-completion');
     if (!completionDiv) return;
+    const focusedNumber = completionDiv.contains(document.activeElement) ? document.activeElement.dataset.num : null;
 
     completionDiv.innerHTML = '';
     for (let num = 1; num <= 9; num++) {
@@ -477,6 +500,7 @@ function renderNumberCompletion() {
         button.onclick = () => toggleCompletedNumber(num);
         completionDiv.appendChild(button);
     }
+    if (focusedNumber) completionDiv.querySelector(`[data-num="${focusedNumber}"]`)?.focus({ preventScroll: true });
 }
 
 function toggleCompletedNumber(num) {
@@ -505,24 +529,35 @@ function renderNotes(cell, notes) {
     cell.appendChild(notesGrid);
 }
 
-// Add CSS for cell highlighting
-if (typeof window !== 'undefined') {
-    const style = document.createElement('style');
-    style.innerHTML = `
-        .cell-correct { background: #c8e6c9 !important; }
-        .cell-incorrect { background: #ffcdd2 !important; }
-    `;
-    document.head.appendChild(style);
-}
-
 function selectCell(r, c) {
     if (initialBoard[r][c] !== 0) return;
     selectedCell = [r, c];
     renderBoard();
+    document.querySelector('.sudoku-cell.selected')?.focus({ preventScroll: true });
+    saveGameState();
+}
+
+function eraseSelectedCell() {
+    if (!selectedCell) return;
+    const [r, c] = selectedCell;
+    if (initialBoard[r][c]) return;
+    currentBoard[r][c] = 0;
+    notesBoard[r][c] = [];
+    checkResult = null;
+    saveGameState();
+    renderBoard();
+    setStatus('Rutan är raderad.');
+}
+
+function setStatus(message) {
+    document.getElementById('game-status').textContent = message;
 }
 
 function fillCell(num) {
-    if (!selectedCell) return;
+    if (!selectedCell) {
+        setStatus('Välj en tom ruta på brädet först.');
+        return;
+    }
     const [r, c] = selectedCell;
     if (initialBoard[r][c] !== 0) return;
 
@@ -536,6 +571,7 @@ function fillCell(num) {
     checkResult = null;
     saveGameState();
     renderBoard();
+    setStatus('Ditt spel sparas automatiskt.');
     if (isBoardFull()) {
         if (isSolved()) {
             stopTimer();
@@ -544,7 +580,10 @@ function fillCell(num) {
             setTimeout(showWinModal, 100);
         } else {
             registerBoardMistakes();
-            setTimeout(() => alert('Fel lösning!'), 100);
+            checkResult = currentBoard.map((row, r) => row.map((value, c) => initialBoard[r][c] ? null : value === solution[r][c] ? 'right' : 'wrong'));
+            renderBoard();
+            setStatus('Några siffror stämmer inte. Fel är markerade med !.');
+            setTimeout(showErrorModal, 100);
         }
     }
 }
@@ -704,6 +743,7 @@ function openHighscoreModal() {
     modal.classList.add('show');
     modal.style.display = 'block';
     document.body.classList.add('modal-open');
+    focusModal(modal);
 }
 
 function closeHighscoreModal() {
@@ -711,6 +751,7 @@ function closeHighscoreModal() {
     modal.classList.remove('show');
     modal.style.display = 'none';
     document.body.classList.remove('modal-open');
+    returnModalFocus(modal);
 }
 
 function openConfirmModal() {
@@ -718,6 +759,7 @@ function openConfirmModal() {
     modal.classList.add('show');
     modal.style.display = 'block';
     document.body.classList.add('modal-open');
+    focusModal(modal);
 }
 
 function closeConfirmModal() {
@@ -725,6 +767,7 @@ function closeConfirmModal() {
     modal.classList.remove('show');
     modal.style.display = 'none';
     document.body.classList.remove('modal-open');
+    returnModalFocus(modal);
 }
 
 function showWinModal() {
@@ -739,6 +782,7 @@ function showWinModal() {
     modal.classList.add('show');
     modal.style.display = 'block';
     document.body.classList.add('modal-open');
+    focusModal(modal);
 }
 
 function closeWinModal() {
@@ -748,6 +792,49 @@ function closeWinModal() {
     modal.classList.remove('show');
     modal.style.display = 'none';
     document.body.classList.remove('modal-open');
+    returnModalFocus(modal);
+}
+
+const modalOpeners = new Map();
+function showErrorModal() {
+    const modal = document.getElementById('errorModal');
+    modal.classList.add('show');
+    modal.style.display = 'block';
+    document.body.classList.add('modal-open');
+    focusModal(modal);
+}
+
+function closeErrorModal() {
+    const modal = document.getElementById('errorModal');
+    modal.classList.remove('show');
+    modal.style.display = 'none';
+    document.body.classList.remove('modal-open');
+    returnModalFocus(modal);
+}
+
+function focusModal(modal) {
+    modalOpeners.set(modal, document.activeElement);
+    document.querySelector('main').inert = true;
+    document.querySelector('header').inert = true;
+    modal.querySelector('button')?.focus();
+}
+
+function returnModalFocus(modal) {
+    const opener = modalOpeners.get(modal);
+    if (opener) {
+        document.querySelector('main').inert = false;
+        document.querySelector('header').inert = false;
+        opener.focus();
+        modalOpeners.delete(modal);
+    }
+}
+
+function updateThemeControl() {
+    const dark = document.body.classList.contains('bg-dark');
+    const button = document.getElementById('toggleTheme');
+    button.setAttribute('aria-pressed', String(dark));
+    button.setAttribute('aria-label', `Byt till ${dark ? 'ljust' : 'mörkt'} läge`);
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#17241f' : '#f5f4ee';
 }
 
 function toggleTheme() {
@@ -755,6 +842,7 @@ function toggleTheme() {
     body.classList.toggle('bg-light');
     body.classList.toggle('bg-dark');
     body.classList.toggle('text-light');
+    updateThemeControl();
     saveGameState();
 }
 
@@ -774,6 +862,19 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     });
     document.getElementById('clearBtn').onclick = clearBoard;
+    document.getElementById('eraseBtn').onclick = eraseSelectedCell;
+    document.getElementById('sudoku-board').addEventListener('keydown', e => {
+        if (e.key >= '1' && e.key <= '9') { e.preventDefault(); fillCell(Number(e.key)); }
+        else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); eraseSelectedCell(); }
+        else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            const dr = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+            const dc = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+            let r = Number(e.target.dataset.row), c = Number(e.target.dataset.col);
+            do { r += dr; c += dc; } while (r >= 0 && r < 9 && c >= 0 && c < 9 && initialBoard[r][c]);
+            if (r >= 0 && r < 9 && c >= 0 && c < 9) selectCell(r, c);
+        }
+    });
     
     document.getElementById('checkBtn').onclick = () => {
         if (!currentBoard || !solution) return;
@@ -802,6 +903,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         renderBoard(); // Re-render with highlights
+        const wrongCount = checkResult.flat().filter(result => result === 'wrong').length;
+        setStatus(wrongCount ? `${wrongCount} felaktiga rutor markerade med !. Övriga ifyllda rutor stämmer.` : 'Alla ifyllda rutor stämmer. Fortsätt så!');
 
         if (boardFull && allCorrect) {
             stopTimer();
@@ -844,12 +947,25 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('winModal').onclick = e => {
         if (e.target.id === 'winModal') closeWinModal();
     };
+    document.getElementById('closeErrorBtn').onclick = closeErrorModal;
+    document.getElementById('continueErrorBtn').onclick = closeErrorModal;
+    document.getElementById('errorModal').onclick = e => {
+        if (e.target.id === 'errorModal') closeErrorModal();
+    };
 
     document.addEventListener('keydown', e => {
+        const modal = document.querySelector('.modal.show');
+        if (modal && e.key === 'Tab') {
+            const buttons = [...modal.querySelectorAll('button')];
+            const first = buttons[0], last = buttons[buttons.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
         if (e.key === 'Escape') {
             closeHighscoreModal();
             closeConfirmModal();
             closeWinModal();
+            closeErrorModal();
         }
     });
     document.getElementById('toggleTheme').onclick = toggleTheme;
@@ -863,6 +979,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
         newGame();
     }
+    updateThemeControl();
 });
 
 function newGame() {
@@ -879,4 +996,5 @@ function newGame() {
     renderNumberCompletion();
     startTimer();
     saveGameState();
+    setStatus('Ditt spel sparas automatiskt.');
 }

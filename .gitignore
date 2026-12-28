@@ -1,0 +1,6 @@
+.env
+.DS_Store
+*.log
+*.pyc
+__pycache__/
+.vscode/sftp.json
