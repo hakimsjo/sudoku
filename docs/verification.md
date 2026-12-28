@@ -40,6 +40,6 @@ Skärmbilder:
 - [Mobil mörkt, 390 × 844](mobile-dark.png)
 - [Mobil, hela sidan](mobile-full.png)
 
-Webbläsarkonsolen var tom efter flödet. Service worker var aktiv, cache `sudoku-v4-design` fanns och den nya `sudoku.css` återfanns i cachen. Verifieringen omfattar inte en fysisk telefon, Safari, en skärmläsarsession eller en fullständig extern tillgänglighetsrevision. Befintlig Bootstrap-CSS från CDN används fortfarande för dialogernas hjälplayout; dubbelladdningen och oanvänd Bootstrap-JavaScript har tagits bort.
+Webbläsarkonsolen var tom efter flödet. Service worker var aktiv, cache `sudoku-v5-design` fanns och den nya `sudoku.css` återfanns i cachen. Verifieringen omfattar inte en fysisk telefon, Safari, en skärmläsarsession eller en fullständig extern tillgänglighetsrevision. Befintlig Bootstrap-CSS från CDN används fortfarande för dialogernas hjälplayout; dubbelladdningen och oanvänd Bootstrap-JavaScript har tagits bort.
 
 Ingen merge eller produktionspublicering har gjorts. Produktionsadressen och FTP-flödet dokumenteras i [deployment.md](deployment.md).

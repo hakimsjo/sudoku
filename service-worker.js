@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudoku-v4-design';
+const CACHE_NAME = 'sudoku-v5-design';
 const APP_SHELL = [
     './',
     './index.html',
@@ -12,7 +12,10 @@ const APP_SHELL = [
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))
+        // A new offline cache must not inherit stale HTML/JS from the HTTP cache.
+        caches.open(CACHE_NAME).then(cache =>
+            cache.addAll(APP_SHELL.map(url => new Request(url, { cache: 'reload' })))
+        )
     );
     self.skipWaiting();
 });
