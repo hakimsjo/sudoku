@@ -2,7 +2,7 @@
 
 ## Automatiska kontroller
 
-`node --test`: **7 av 7 godkända**. Testerna täcker alla tre svårighetsgradernas giltighet, att givna siffror matchar lösningen, förväntat antal tomma rutor och exakt en lösning. De täcker även återläsning av befintligt sparformat, äldre sparningar utan siffermarkeringar, trasig JSON och gamla/tidbaserade respektive nya highscore-poster.
+`node --test`: **8 av 8 godkända**. Testerna täcker alla tre svårighetsgradernas giltighet, att givna siffror matchar lösningen, förväntat antal tomma rutor och exakt en lösning. De täcker även återläsning av befintligt sparformat, äldre sparningar utan siffermarkeringar, trasig JSON och gamla/tidbaserade respektive nya highscore-poster. Offline-installationen inkluderar CSS och cacheuppstädningen bevarar andra appars cacher.
 
 `node --check sudoku.js`, `node --check service-worker.js`, `python3 -m py_compile publish.py` och `git diff --check`: godkända. Det finns inget byggsteg och inga paketberoenden att installera. Dessa kontroller körs också i GitHub Actions på PR:n.
 
