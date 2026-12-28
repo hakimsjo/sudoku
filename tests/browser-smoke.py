@@ -33,9 +33,14 @@ def check(condition, message):
 
 browser("viewport", "--width", "1440", "--height", "1100")
 click("#newGameBtn")
+if evaluate("document.body.classList.contains('bg-dark')"):
+    click("#toggleTheme")
 click(".sudoku-cell:not(.prefilled)")
 check(evaluate("selectedCell !== null"), "real board click selects a cell")
-click('label[for="noteMode"]')
+selected = evaluate("selectedCell")
+click("#entryModeBtn")
+check(evaluate("selectedCell") == selected, "mode toggle keeps selected cell")
+check(evaluate("document.querySelector('#entryModeBtn').textContent === 'Notering' && document.querySelector('#entryModeBtn').getAttribute('aria-pressed') === 'true'"), "note mode has visible label and accessible pressed state")
 for n in [1, 3, 5, 7, 9]:
     click(f'.num-btn[data-num="{n}"]')
 check(evaluate("notesBoard[selectedCell[0]][selectedCell[1]].join(',')") == "1,3,5,7", "notes cap at four candidates")
@@ -46,8 +51,9 @@ click("#toggleTheme")
 before = evaluate("({initialBoard,currentBoard,notesBoard,selectedCell,entryMode,completedNumbers,dark:document.body.classList.contains('bg-dark')})")
 browser("reload")
 after = evaluate("({initialBoard,currentBoard,notesBoard,selectedCell,entryMode,completedNumbers,dark:document.body.classList.contains('bg-dark')})")
+check(evaluate("document.querySelector('#entryModeBtn').textContent === 'Notering' && document.querySelector('#entryModeBtn').getAttribute('aria-pressed') === 'true'"), "reload restores note button state")
 check(before == after, "reload preserves puzzle, candidates, selection, mode, completion and dark theme")
-click('label[for="valueMode"]')
+click("#entryModeBtn")
 correct = evaluate("solution[selectedCell[0]][selectedCell[1]]")
 wrong = correct % 9 + 1
 click(f'.num-btn[data-num="{wrong}"]')
@@ -115,6 +121,40 @@ for width in [320, 390, 700, 768, 1024, 1440]:
     browser("viewport", "--width", str(width), "--height", "900", *(["--mobile"] if width <= 700 else []))
     metrics = evaluate("(() => {const b=document.querySelector('.sudoku-board').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,square:Math.abs(b.width-b.height)<1,touch:[...document.querySelectorAll('.num-btn')].every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})};})()")
     check(not metrics["overflow"] and metrics["square"] and metrics["touch"], f"{width}px: no overflow, square board and 44px number targets")
+    layout = evaluate("""(() => {
+        const rect = s => document.querySelector(s).getBoundingClientRect();
+        const buttons = [...document.querySelectorAll('.number-pad button')];
+        const mode = rect('#entryModeBtn'), nine = rect('[data-num="9"].num-btn');
+        const board = rect('.sudoku-board'), heading = rect('.completion-heading'), completion = rect('.number-completion');
+        const font = getComputedStyle(document.querySelector('#entryModeBtn'));
+        const canvas = document.createElement('canvas').getContext('2d'); canvas.font = font.font;
+        return {
+            ten: buttons.length === 10 && buttons[9].id === 'entryModeBtn',
+            sameSize: buttons.every(b => Math.abs(b.getBoundingClientRect().width - mode.width)<0.1 && b.getBoundingClientRect().height === mode.height),
+            afterNine: Math.abs(mode.top-nine.top)<1 && mode.left>nine.left,
+            readable: canvas.measureText('Notering').width <= mode.width-4,
+            completionAfterBoard: heading.top >= board.bottom && completion.top >= heading.bottom,
+            mobileOrder: completion.bottom <= rect('.settings-row').top && completion.bottom <= rect('.number-pad').top,
+            noIntro: !document.querySelector('.intro'),
+        };
+    })()""")
+    check(all(value for key,value in layout.items() if key != "mobileOrder") and (width > 700 or layout["mobileOrder"]), f"{width}px: compact order, ten equal buttons, readable toggle directly after 9")
+    if width in [320, 390, 1440]:
+        click(".sudoku-cell:not(.prefilled)")
+        selection = evaluate("selectedCell")
+        click("#eraseBtn")
+        click("#entryModeBtn")
+        click('.num-btn[data-num="4"]')
+        note_state = evaluate("({selectedCell,entryMode,notesBoard,currentBoard})")
+        check(note_state["selectedCell"] == selection and note_state["entryMode"] == "note" and note_state["notesBoard"][selection[0]][selection[1]] == [4], f"{width}px: note toggle keeps selection")
+        browser("reload")
+        check(evaluate("({selectedCell,entryMode,notesBoard,currentBoard})") == note_state, f"{width}px: note and selection survive reload")
+        click("#entryModeBtn")
+        click('.num-btn[data-num="6"]')
+        value_state = evaluate("({selectedCell,entryMode,notesBoard,currentBoard})")
+        check(value_state["currentBoard"][selection[0]][selection[1]] == 6 and value_state["entryMode"] == "value", f"{width}px: value toggle enters value into same cell")
+        browser("reload")
+        check(evaluate("({selectedCell,entryMode,notesBoard,currentBoard})") == value_state, f"{width}px: value and selection survive reload")
 check(evaluate("document.querySelectorAll('.sudoku-cell').length") == 81, "all 81 cells remain present")
 check(evaluate("document.querySelector('#toggleTheme').getAttribute('aria-pressed')") == "true", "theme control exposes its state")
 print("Browser smoke suite complete.")

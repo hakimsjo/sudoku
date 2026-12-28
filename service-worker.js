@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudoku-v5-design';
+const CACHE_NAME = 'sudoku-v6-compact';
 const APP_SHELL = [
     './',
     './index.html',

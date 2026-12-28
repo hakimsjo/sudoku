@@ -39,7 +39,7 @@ body.bg-light, body.bg-dark { margin: 0; background: var(--page) !important; col
 button, select { font: inherit; color: inherit; }
 button, label, select { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; touch-action: manipulation; }
-button:focus-visible, a:focus-visible, select:focus-visible, .btn-check:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 3px; z-index: 2; }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; z-index: 2; }
 .app-shell { max-width: 1080px; margin: auto; padding: 0 48px; }
 .app-header { display: flex; justify-content: space-between; align-items: center; padding: 28px 0 22px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; gap: 9px; align-items: center; color: var(--ink); text-decoration: none; font-size: 25px; font-weight: 650; letter-spacing: -1px; }
@@ -51,13 +51,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, .btn-check:focus-vi
 .quiet-button { font-size: 14px; font-weight: 600; }
 .quiet-button span { margin-left: 9px; }
 .theme-button { width: 44px; border: 1px solid var(--line); border-radius: 50%; font-size: 25px; }
-.intro { padding: 40px 0 30px; }
 .eyebrow, .stat-label { display: block; font-size: 10px; font-weight: 700; letter-spacing: 1.7px; color: var(--muted); }
-.intro .eyebrow { margin-bottom: 12px; color: var(--accent); }
-h1 { margin: 0 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 4vw, 43px); font-weight: 400; letter-spacing: -1.3px; }
-h1 em { font-weight: 400; color: var(--accent); }
-.intro > p:last-child { color: var(--muted); margin: 0; font-size: 14px; }
-.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 30px; align-items: start; }
+.game-layout { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 30px; align-items: start; }
 .board-panel { min-width: 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px #152b1f05; }
 .board-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .board-heading p { font-size: 13px; color: var(--muted); margin: 5px 0 0; }
@@ -94,11 +89,10 @@ h1 em { font-weight: 400; color: var(--accent); }
 .score-strip strong { display: block; font-size: 27px; font-weight: 500; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .entry-heading h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
 .entry-heading p { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
-.entry-modes { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--soft); border-radius: 10px; gap: 4px; margin-bottom: 16px; }
-.entry-modes label { display: grid; place-items: center; min-height: 40px; border-radius: 7px; font-size: 13px; cursor: pointer; color: var(--muted); }
-.entry-modes input:checked + label { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: 0 1px 5px #0000000c; }
-.number-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.num-btn { min-height: 55px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 25px; font-weight: 500; }
+.number-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.num-btn { min-width: 0; height: 55px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 25px; font-weight: 500; }
+.num-btn.mode-button { font-size: 11px; font-weight: 650; color: var(--accent); background: var(--soft); }
+.mode-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .edit-actions { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-top: 12px; }
 .secondary-button { display: flex; justify-content: space-between; align-items: center; min-height: 44px; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; }
 .secondary-button span { font-size: 17px; }
@@ -122,43 +116,40 @@ body.bg-dark .btn-close { filter: invert(1); }
 .win-celebration { font-size: 44px; margin-bottom: 16px; }
 .error-icon { font: 64px Georgia, serif; color: var(--wrong-ink); }
 body.modal-open { overflow: hidden; }
-@media (max-width: 850px) and (min-width: 701px) { .app-shell { padding: 0 28px; } .game-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 22px; } .board-panel { padding: 18px; } }
+@media (max-width: 850px) and (min-width: 701px) { .app-shell { padding: 0 28px; } .game-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; } .board-panel { padding: 18px; } }
 @media (max-width: 700px) {
     .app-shell { max-width: 520px; padding: 0 20px; }
     .app-header { padding: 16px 0; }
     .brand { font-size: 23px; }
     .header-actions { gap: 12px; }
-    .intro { padding: 20px 0 12px; }
-    .intro .eyebrow, .intro > p:last-child { display: none; }
-    h1 { font-size: 30px; margin-bottom: 0; }
     .game-layout { grid-template-columns: 1fr 1fr; gap: 12px; }
     .board-panel, .play-panel { display: contents; }
-    .settings-row { order: 1; align-items: flex-start; flex-direction: column; gap: 4px; }
+    .settings-row { order: 5; align-items: flex-start; flex-direction: column; gap: 4px; }
     #difficulty { padding: 8px 26px 8px 12px; min-height: 44px; width: 100%; }
-    .score-strip { order: 2; border: 0; margin: 0; padding: 0; gap: 12px; text-align: right; align-items: end; }
+    .score-strip { order: 6; border: 0; margin: 0; padding: 0; gap: 12px; text-align: right; align-items: end; }
     .score-strip > div + div { padding-left: 12px; }
     .score-strip .stat-label { font-size: 9px; }
     .score-strip strong { font-size: 21px; margin: 4px 0 6px; }
-    .board-heading { order: 3; grid-column: 1 / -1; margin: 2px 0 0; }
+    .board-heading { order: 1; grid-column: 1 / -1; margin: 2px 0 0; }
     .board-heading .eyebrow { display: none; }
     .board-heading p { margin: 0; font-size: 11px; }
     .timer-stat { display: flex; align-items: center; gap: 8px; }
     #timer { font-size: 18px; }
-    .sudoku-board { order: 4; grid-column: 1 / -1; }
+    .sudoku-board { order: 2; grid-column: 1 / -1; }
     .sudoku-cell { font-size: clamp(18px, 5.3vw, 27px); }
     .sudoku-notes { font-size: 10px; inset: 2px; }
     .entry-heading { display: none; }
-    .entry-modes { order: 5; grid-column: 1 / -1; margin: 0; }
-    .number-pad { order: 6; grid-column: 1 / -1; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-    .num-btn { min-height: 48px; font-size: 23px; }
+    .number-pad { order: 7; grid-column: 1 / -1; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .num-btn { height: 48px; font-size: 23px; }
     .num-btn:nth-child(n+6) { grid-row: 2; }
-    .edit-actions { order: 7; grid-column: 1 / -1; margin: 0; }
-    .game-status { order: 8; grid-column: 1 / -1; min-height: 18px; margin: 0; }
-    .primary-button { order: 9; }
-    .reset-button { order: 10; margin: 0; }
-    .completion-heading { order: 11; grid-column: 1 / -1; margin: 8px 0 -4px; }
-    .number-completion { order: 12; grid-column: 1 / -1; }
+    .edit-actions { order: 8; grid-column: 1 / -1; margin: 0; }
+    .game-status { order: 9; grid-column: 1 / -1; min-height: 18px; margin: 0; }
+    .primary-button { order: 10; }
+    .reset-button { order: 11; margin: 0; }
+    .completion-heading { order: 3; grid-column: 1 / -1; margin: 8px 0 -4px; }
+    .number-completion { order: 4; grid-column: 1 / -1; }
     .game-footer { flex-direction: column; gap: 5px; text-align: center; font-size: 10px; }
 }
-@media (max-width: 359px) { .app-shell { padding: 0 12px; } .board-panel { padding: 10px; } .number-completion { gap: 3px; } h1 { font-size: 29px; } .settings-row .stat-label { font-size: 9px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+@media (max-width: 359px) { .app-shell { padding: 0 12px; } .number-completion { gap: 3px; } .settings-row .stat-label { font-size: 9px; } }

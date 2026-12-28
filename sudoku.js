@@ -837,6 +837,14 @@ function updateThemeControl() {
     document.querySelector('meta[name="theme-color"]').content = dark ? '#17241f' : '#f5f4ee';
 }
 
+function updateEntryModeControl() {
+    const button = document.getElementById('entryModeBtn');
+    const isNote = entryMode === 'note';
+    button.textContent = isNote ? 'Notering' : 'Värde';
+    button.setAttribute('aria-pressed', String(isNote));
+    button.title = `Aktuellt läge: ${button.textContent}`;
+}
+
 function toggleTheme() {
     const body = document.body;
     body.classList.toggle('bg-light');
@@ -852,15 +860,14 @@ document.addEventListener('DOMContentLoaded', () => {
         difficulty = e.target.value;
         newGame();
     };
-    document.querySelectorAll('.num-btn').forEach(btn => {
+    document.querySelectorAll('.num-btn[data-num]').forEach(btn => {
         btn.onclick = () => fillCell(Number(btn.dataset.num));
     });
-    document.querySelectorAll('input[name="entryMode"]').forEach(input => {
-        input.onchange = e => {
-            entryMode = e.target.value;
-            saveGameState();
-        };
-    });
+    document.getElementById('entryModeBtn').onclick = () => {
+        entryMode = entryMode === 'value' ? 'note' : 'value';
+        updateEntryModeControl();
+        saveGameState();
+    };
     document.getElementById('clearBtn').onclick = clearBoard;
     document.getElementById('eraseBtn').onclick = eraseSelectedCell;
     document.getElementById('sudoku-board').addEventListener('keydown', e => {
@@ -971,8 +978,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('toggleTheme').onclick = toggleTheme;
     if (restoreSavedGame()) {
         document.getElementById('difficulty').value = difficulty;
-        const modeInput = document.querySelector(`input[name="entryMode"][value="${entryMode}"]`);
-        if (modeInput) modeInput.checked = true;
+        updateEntryModeControl();
         renderBoard();
         renderNumberCompletion();
         startTimer(false);
@@ -990,8 +996,7 @@ function newGame() {
     mistakeCount = 0;
     mistakeHistory = [];
     completedNumbers = [];
-    const valueMode = document.getElementById('valueMode');
-    if (valueMode) valueMode.checked = true;
+    updateEntryModeControl();
     renderBoard();
     renderNumberCompletion();
     startTimer();
