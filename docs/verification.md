@@ -6,6 +6,8 @@
 
 `node --check sudoku.js`, `node --check service-worker.js`, `python3 -m py_compile publish.py` och `git diff --check`: godkända. Det finns inget byggsteg och inga paketberoenden att installera. Dessa kontroller körs också i GitHub Actions på PR:n.
 
+Publiceringsförberedelsen kompletterades med två Python-tester: endast de åtta namngivna appfilerna väljs, HTML/service worker kommer sist och en saknad appfil stoppar publiceringen. Båda passerar med `python3 -m unittest discover -s tests -p 'test_*.py'`. `python3 publish.py --dry-run` visar endast appfiler och ingår också i CI.
+
 ## Faktisk spelinteraktion
 
 Testat i Orcas inbyggda Chromium-webbläsare mot lokal HTTP-server. Det körbara protokollet finns i `tests/browser-smoke.py`. Klick och tangenttryckningar skickas via riktiga webbläsarhändelser, och resultaten läses från appens faktiska tillstånd och DOM.

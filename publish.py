@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import fnmatch
+import argparse
 import ftplib
 import getpass
 import json
@@ -9,29 +9,24 @@ from pathlib import Path, PurePosixPath
 SFTP_CONFIG_PATH = ".vscode/sftp.json"
 
 
-def is_ignored(path_obj, root_path, ignore_patterns):
-    try:
-        relative_path = path_obj.relative_to(root_path)
-    except ValueError:
-        relative_path = path_obj
+APP_FILES = (
+    "favicon.svg",
+    "icon-192.png",
+    "icon-512.png",
+    "manifest.webmanifest",
+    "sudoku.css",
+    "sudoku.js",
+    "index.html",
+    "service-worker.js",
+)
 
-    if path_obj.name in ("publish.py", "tests", "docs"):
-        return True
 
-    if path_obj.name.startswith(".") and path_obj.name != ".":
-        print(f"  Ignorerar punktfil/-mapp: {relative_path}")
-        return True
-
-    for pattern in ignore_patterns:
-        if (
-            fnmatch.fnmatch(str(relative_path), pattern)
-            or fnmatch.fnmatch(str(relative_path), pattern + "/*")
-            or fnmatch.fnmatch(path_obj.name, pattern)
-        ):
-            print(f"  Ignorerar enligt '{pattern}': {relative_path}")
-            return True
-
-    return False
+def publication_files(root=Path(".")):
+    files = [root / name for name in APP_FILES]
+    missing = [path.name for path in files if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Appfiler saknas: " + ", ".join(missing))
+    return files
 
 
 def load_env(env_path=None):
@@ -63,6 +58,18 @@ def ensure_remote_directory(ftp, remote_path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Publish the Sudoku app using the established FTP configuration.")
+    parser.add_argument("--dry-run", action="store_true", help="List app files without reading credentials or connecting.")
+    args = parser.parse_args()
+    try:
+        app_files = publication_files()
+    except FileNotFoundError as error:
+        print(f"FEL: {error}")
+        return 1
+    if args.dry_run:
+        print("\n".join(str(path) for path in app_files))
+        return 0
+
     print("--- Python FTP Publisher ---")
 
     try:
@@ -82,13 +89,13 @@ def main():
     host = config.get("host")
     username = config.get("username")
     remote_base_path = PurePosixPath(config.get("remotePath", "/"))
-    ignore_patterns = config.get("ignore", [])
 
     if not host or not username:
         print("FEL: 'host' och 'username' måste anges i sftp.json.")
         return 1
 
-    password = load_env().get("FTP-PASSWORD")
+    env = load_env()
+    password = env.get("FTP-PASSWORD") or env.get("FTP_PASSWORD")
     if password:
         print("Använder lösenord från miljöfil.")
     else:
@@ -101,33 +108,12 @@ def main():
             print(f"Fjärrsökväg: {remote_base_path}")
             ensure_remote_directory(ftp, remote_base_path)
 
-            for root, dirs, files in os.walk(".", topdown=True):
-                root_path = Path(root)
-                dirs[:] = [
-                    directory for directory in dirs
-                    if not is_ignored(root_path / directory, Path("."), ignore_patterns)
-                ]
-
-                relative_root = root_path.relative_to(Path("."))
-                for directory in dirs:
-                    remote_directory = remote_base_path / relative_root / directory
-                    try:
-                        ftp.mkd(str(remote_directory))
-                        print(f"Skapade mapp: {remote_directory}")
-                    except ftplib.error_perm as error:
-                        if not str(error).startswith("550"):
-                            raise
-
-                # Assets first, then HTML, then activate the new offline cache.
-                files.sort(key=lambda name: (name == "service-worker.js", name == "index.html", name))
-                for file_name in files:
-                    local_file = root_path / file_name
-                    if is_ignored(local_file, Path("."), ignore_patterns):
-                        continue
-                    remote_file = remote_base_path / local_file.relative_to(Path("."))
-                    print(f"Laddar upp: {local_file} -> {remote_file}")
-                    with open(local_file, "rb") as file_handle:
-                        ftp.storbinary(f"STOR {remote_file}", file_handle)
+            # Explicit app assets first, HTML next, offline cache activation last.
+            for local_file in app_files:
+                remote_file = remote_base_path / local_file.name
+                print(f"Laddar upp: {local_file.name} -> {remote_file}")
+                with local_file.open("rb") as file_handle:
+                    ftp.storbinary(f"STOR {remote_file}", file_handle)
 
         print("Publicering klar!")
         return 0
