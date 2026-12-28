@@ -16,7 +16,7 @@ test('offline install includes local styles and activation preserves other apps'
         },
         caches: {
             open: async () => ({ addAll: async assets => { installedAssets = Array.from(assets); } }),
-            keys: async () => ['other-app-v1', 'sudoku-v3', 'sudoku-v4-design', 'sudoku-v5-design'],
+            keys: async () => ['other-app-v1', 'sudoku-v3', 'sudoku-v4-design', 'sudoku-v5-design', 'sudoku-v6-compact'],
             delete: async name => { deleted.push(name); }
         }
     });
@@ -30,5 +30,5 @@ test('offline install includes local styles and activation preserves other apps'
     assert.ok(installedAssets.every(request => request.cache === 'reload'), 'new offline cache bypasses stale HTTP entries');
     listeners.activate(event);
     await pending;
-    assert.deepEqual(deleted, ['sudoku-v3', 'sudoku-v4-design']);
+    assert.deepEqual(deleted, ['sudoku-v3', 'sudoku-v4-design', 'sudoku-v5-design']);
 });

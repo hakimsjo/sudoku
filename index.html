@@ -22,7 +22,6 @@
             </div>
         </header>
         <main>
-            <div class="intro"><p class="eyebrow">EN STUND FÖR DIG</p><h1>Lite fokus. <em>Mer lugn.</em></h1><p>En ruta i taget. Hitta din rytm.</p></div>
             <div class="game-layout">
                 <section class="board-panel" aria-label="Sudokuspel">
                     <div class="board-heading"><div><span class="eyebrow">DITT SUDOKU</span><p id="game-progress">0 av 81 rutor</p></div><div class="timer-stat"><span class="stat-label">TID</span><span id="timer">0:00</span></div></div>
@@ -34,12 +33,9 @@
                     <div class="settings-row"><label class="stat-label" for="difficulty">SVÅRIGHETSGRAD</label><select id="difficulty"><option value="easy">Lätt</option><option value="medium">Medel</option><option value="hard">Svår</option></select></div>
                     <div class="score-strip"><div><span class="stat-label">POÄNG</span><strong id="score">0</strong></div><div><span class="stat-label">FEL</span><strong id="mistakes">0</strong></div></div>
                     <div class="entry-heading"><h2>Fyll i en ruta</h2><p>Välj en tom ruta och sedan en siffra.</p></div>
-                    <div class="entry-modes" role="group" aria-label="Inmatningsläge">
-                        <input type="radio" class="btn-check" name="entryMode" id="valueMode" value="value" autocomplete="off" checked><label for="valueMode">Värde</label>
-                        <input type="radio" class="btn-check" name="entryMode" id="noteMode" value="note" autocomplete="off"><label for="noteMode">Notering</label>
-                    </div>
-                    <div class="number-pad" role="group" aria-label="Välj siffra">
+                    <div class="number-pad" role="group" aria-label="Siffror och inmatningsläge">
                         <button class="num-btn" data-num="1">1</button><button class="num-btn" data-num="2">2</button><button class="num-btn" data-num="3">3</button><button class="num-btn" data-num="4">4</button><button class="num-btn" data-num="5">5</button><button class="num-btn" data-num="6">6</button><button class="num-btn" data-num="7">7</button><button class="num-btn" data-num="8">8</button><button class="num-btn" data-num="9">9</button>
+                        <button id="entryModeBtn" class="num-btn mode-button" type="button" aria-label="Växla mellan Värde och Notering" aria-pressed="false" title="Aktuellt läge: Värde">Värde</button>
                     </div>
                     <div class="edit-actions"><button id="eraseBtn" class="secondary-button">Radera ruta <span aria-hidden="true">⌫</span></button><button id="checkBtn" class="secondary-button">Rätta <span aria-hidden="true">✓</span></button></div>
                     <p id="game-status" class="game-status" role="status">Ditt spel sparas automatiskt.</p>
