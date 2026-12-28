@@ -1,0 +1,43 @@
+# Verifiering 2026-12-28
+
+## Automatiska kontroller
+
+`node --test`: **7 av 7 godkända**. Testerna täcker alla tre svårighetsgradernas giltighet, att givna siffror matchar lösningen, förväntat antal tomma rutor och exakt en lösning. De täcker även återläsning av befintligt sparformat, äldre sparningar utan siffermarkeringar, trasig JSON och gamla/tidbaserade respektive nya highscore-poster.
+
+`node --check sudoku.js`, `node --check service-worker.js`, `python3 -m py_compile publish.py` och `git diff --check`: godkända. Det finns inget byggsteg och inga paketberoenden att installera. Dessa kontroller körs också i GitHub Actions på PR:n.
+
+## Faktisk spelinteraktion
+
+Testat i Orcas inbyggda Chromium-webbläsare mot lokal HTTP-server. Det körbara protokollet finns i `tests/browser-smoke.py`. Klick och tangenttryckningar skickas via riktiga webbläsarhändelser, och resultaten läses från appens faktiska tillstånd och DOM.
+
+- Val av spelbar ruta, inmatning från sifferknappar och tangentbord samt radering med knapp och Backsteg.
+- Piltangenter flyttar mellan spelbara rutor och hoppar över givna siffror.
+- Noteringar kan läggas till och tas bort; gränsen fyra kandidater bevaras.
+- Omladdning återställer bräde, kandidater, vald ruta, inmatningsläge, färdiga siffror och mörkt läge.
+- Rätta visar rätt/fel och räknar fel. Fel har även ett synligt utropstecken och en tillgänglig textbeskrivning.
+- Rensa öppnar bekräftelse; Avbryt bevarar spelet, bekräftelse återställer egna siffror, kandidater, färdiga siffror och fel.
+- Medel och Svår skapar förväntade spel, och Nytt spel skapar ett nytt bräde.
+- Highscore visar både äldre tidsposter och nya poängposter.
+- Dialoger tar fokus, håller Tab-fokus, stänger med Escape och lämnar tillbaka fokus. Bakgrunden är inert medan en dialog visas.
+- Vinst sparar highscore och tar bort aktiv sparning. Visa highscore från vinstdialogen fungerar.
+- Fullt men felaktigt bräde visar den befintliga produktionsdialogen och felmarkeringarna. Fortsätt lösa återgår till spel.
+
+För vinst- och feltillstånden förbereddes ett bräde med en ruta kvar genom testkod, varefter det sista draget gjordes via sifferknappen. Vanlig inmatning och alla övriga kontroller kördes direkt genom gränssnittet.
+
+## Responsivitet och utseende
+
+**320, 390, 700, 768, 1024 och 1440 CSS-pixlar** kontrollerades: inget horisontellt överflöde, kvadratiskt bräde med alla 81 rutor och sifferknappar på minst 44 × 44 px. Mobiltesterna använde touch-emulering. Vid 390 × 844 ryms bräde, inmatningsläge, siffror och rätta/radera tillsammans i vyn. Övriga åtgärder och manuella färdigmarkeringar finns strax nedanför.
+
+Ljust och mörkt läge har inspekterats visuellt. Textens grundfärger ger kontrast 10,87:1 respektive 14,03:1; sekundär text på sidbakgrunden ger 4,71:1 respektive 8,42:1. Valda rutors siffror och noteringar använder grundtextens färg för tydlig kontrast även i små mobilrutor. Fokusmarkeringar är synliga och felindikering bygger även på symbol/text.
+
+Skärmbilder:
+
+- [Desktop ljust](desktop-light.png)
+- [Desktop mörkt](desktop-dark.png)
+- [Mobil ljust, 390 × 844](mobile-light.png)
+- [Mobil mörkt, 390 × 844](mobile-dark.png)
+- [Mobil, hela sidan](mobile-full.png)
+
+Webbläsarkonsolen var tom efter flödet. Service worker var aktiv, cache `sudoku-v4-design` fanns och den nya `sudoku.css` återfanns i cachen. Verifieringen omfattar inte en fysisk telefon, Safari, en skärmläsarsession eller en fullständig extern tillgänglighetsrevision. Befintlig Bootstrap-CSS från CDN används fortfarande för dialogernas hjälplayout; dubbelladdningen och oanvänd Bootstrap-JavaScript har tagits bort.
+
+Ingen merge eller produktionspublicering har gjorts. Produktionsadressen och FTP-flödet dokumenteras i [deployment.md](deployment.md).
