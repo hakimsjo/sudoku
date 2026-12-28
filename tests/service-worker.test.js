@@ -8,6 +8,7 @@ test('offline install includes local styles and activation preserves other apps'
     const deleted = [];
     let installedAssets;
     runInNewContext(readFileSync('service-worker.js', 'utf8'), {
+        Request: function (url, options) { this.url = url; this.cache = options.cache; },
         self: {
             addEventListener: (name, callback) => { listeners[name] = callback; },
             skipWaiting() {},
@@ -15,7 +16,7 @@ test('offline install includes local styles and activation preserves other apps'
         },
         caches: {
             open: async () => ({ addAll: async assets => { installedAssets = Array.from(assets); } }),
-            keys: async () => ['other-app-v1', 'sudoku-v3', 'sudoku-v4-design'],
+            keys: async () => ['other-app-v1', 'sudoku-v3', 'sudoku-v4-design', 'sudoku-v5-design'],
             delete: async name => { deleted.push(name); }
         }
     });
@@ -24,9 +25,10 @@ test('offline install includes local styles and activation preserves other apps'
     listeners.install(event);
     await pending;
     for (const asset of ['./', './index.html', './sudoku.css', './sudoku.js', './manifest.webmanifest']) {
-        assert.ok(installedAssets.includes(asset), `${asset} is available offline`);
+        assert.ok(installedAssets.some(request => request.url === asset), `${asset} is available offline`);
     }
+    assert.ok(installedAssets.every(request => request.cache === 'reload'), 'new offline cache bypasses stale HTTP entries');
     listeners.activate(event);
     await pending;
-    assert.deepEqual(deleted, ['sudoku-v3']);
+    assert.deepEqual(deleted, ['sudoku-v3', 'sudoku-v4-design']);
 });
