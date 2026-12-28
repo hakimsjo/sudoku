@@ -118,6 +118,8 @@ def main():
                         if not str(error).startswith("550"):
                             raise
 
+                # Assets first, then HTML, then activate the new offline cache.
+                files.sort(key=lambda name: (name == "service-worker.js", name == "index.html", name))
                 for file_name in files:
                     local_file = root_path / file_name
                     if is_ignored(local_file, Path("."), ignore_patterns):
